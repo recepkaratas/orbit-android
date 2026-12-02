@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Orbit — Küçük turlar, büyük yörünge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='%235b6cff' stroke-width='7'/%3E%3Ccircle cx='50' cy='50' r='17' fill='%232b2f8f'/%3E%3Ccircle cx='78' cy='22' r='10' fill='%23ffb347'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f3f7fb; --card:#ffffff; --ink:#10233a; --muted:#5f7389; --line:#dde6ef;
+  --brand:#5b6cff; --brand-d:#2b2f8f; --ok:#1fa36b; --warn:#e08a1e; --bad:#d64545;
+  --shadow:0 2px 10px rgba(16,35,58,.07);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c1622; --card:#14212f; --ink:#e6eef7; --muted:#8fa3b8; --line:#22344a; --shadow:none;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,var(--brand-d),var(--brand));color:#fff;padding:18px 18px 22px;padding-top:calc(18px + env(safe-area-inset-top))}
+header .row{display:flex;align-items:center;gap:12px;max-width:820px;margin:0 auto}
+header h1{margin:0;font-size:24px;letter-spacing:.5px}
+header .motto{font-size:13px;opacity:.9;font-style:italic}
+main{max-width:820px;margin:0 auto;padding:14px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:22px 4px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+.summary{display:flex;align-items:center;gap:16px}
+.summary .big{font-size:28px;font-weight:700}
+.summary .lbl{font-size:12px;color:var(--muted)}
+.summary .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.task{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px}
+.task .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex:none}
+.task .body{flex:1;min-width:0}
+.task .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .meta{font-size:12.5px;color:var(--muted);margin-top:2px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:7px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px}
+.task.done{opacity:.8}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn{background:var(--brand);color:#fff}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.btn.ok{background:var(--ok)}
+.btn.bad{background:var(--bad)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.gray{background:var(--line);color:var(--ink)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;font-size:11.5px;gap:2px;padding:6px 10px;font-weight:500}
+nav button .i{font-size:20px}
+nav button.on{color:var(--brand)}
+.view{display:none}.view.on{display:block}
+.seg{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;color:var(--muted);padding:7px 6px;font-size:13.5px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right;white-space:nowrap}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(5,15,28,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media (min-width:600px){.modal{align-items:center}.sheet{border-radius:18px}}
+.sheet h3{margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors{display:flex;flex-wrap:wrap;gap:8px}
+.colors b{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+.colors b.on{border-color:var(--ink)}
+.emojis{display:flex;flex-wrap:wrap;gap:6px}
+.emojis b{font-size:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;cursor:pointer;background:var(--bg);font-weight:400}
+.emojis b.on{outline:2px solid var(--brand)}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+/* Timer */
+#timer{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,#1d2470 0%,#0a0d2e 60%,#05061a 100%);color:#fff;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#timer.on{display:flex}
+#timer .tname{font-size:22px;font-weight:700;margin-bottom:4px}
+#timer .tsub{opacity:.75;font-size:14px}
+#timer .clock{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0 2px}
+#timer .elapsed{opacity:.75;font-size:14px;margin-bottom:22px}
+#timer svg{width:min(56vw,250px);height:auto;margin:18px 0}
+#timer .tbtns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#timer .tbtns button{min-width:110px;padding:12px 18px;font-size:16px}
+.wave{animation:wave 3s linear infinite}
+@keyframes wave{from{transform:translateX(0)}to{transform:translateX(-100px)}}
+.paused .wave{animation-play-state:paused}
+.celebrate{font-size:20px;font-weight:700;margin-top:8px;color:#ffcf7a}
+#timer .planet{animation:spin 40s linear infinite;transform-origin:100px 100px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.paused .planet{animation-play-state:paused}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+.ver{text-align:center;color:var(--muted);font-size:12px;margin:26px 0 8px}
+.tl{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{font-size:11.5px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--muted);white-space:nowrap}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow small{display:block;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5"/><circle cx="50" cy="50" r="17" fill="#fff"/><circle cx="78" cy="22" r="10" fill="#ffb347"/></svg>
+    <div>
+      <h1>Orbit</h1>
+      <div class="motto">Küçük turlar, büyük yörünge.</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- BUGÜN -->
+  <section class="view on" id="v-today">
+    <div class="card summary" id="summary"></div>
+    <div id="todayList"></div>
+  </section>
+
+  <!-- GÖREVLER -->
+  <section class="view" id="v-tasks">
+    <div class="tl" style="margin:8px 4px 12px">
+      <h2 style="margin:0">Görevlerim</h2>
+      <button class="btn" onclick="openTaskForm()">+ Yeni görev</button>
+    </div>
+    <div id="taskList"></div>
+  </section>
+
+  <!-- TRENDLER -->
+  <section class="view" id="v-trends">
+    <div class="seg" id="trendSeg">
+      <button data-g="day" class="on">Günlük</button>
+      <button data-g="week">Haftalık</button>
+      <button data-g="month">Aylık</button>
+      <button data-g="year">Yıllık</button>
+    </div>
+    <h2 id="chartTitle">Süre</h2>
+    <div class="card chart"><div id="chart"></div><div class="legend" id="legend"></div></div>
+    <h2>Görev bazında durum</h2>
+    <div class="card" style="overflow-x:auto"><table id="statTable"></table></div>
+    <h2>Son 1 yıl — her gün bir tur</h2>
+    <div class="card chart"><div id="heatmap"></div></div>
+  </section>
+
+  <!-- AYARLAR -->
+  <section class="view" id="v-settings">
+    <h2>Ayarlar</h2>
+    <div class="card">
+      <div class="setrow"><div>Bitiş sesi<small>Görev tamamlandığında kısa bir ses çalar</small></div><input type="checkbox" id="setSound" style="width:auto"></div>
+      <div class="setrow"><div>Ekranı açık tut<small>Sayaç çalışırken ekran kararmasın (destekleyen tarayıcılarda)</small></div><input type="checkbox" id="setWake" style="width:auto"></div>
+      <div class="setrow"><div>Bildirimler<small>Uygulama arka plandayken süre dolunca bildirim gösterir</small></div><button class="btn small ghost" onclick="askNotif()">İzin ver</button></div>
+    </div>
+    <h2>Veri</h2>
+    <div class="card">
+      <div class="setrow"><div>Yedek al<small>Tüm görev ve kayıtları JSON dosyası olarak indirir</small></div><button class="btn small" onclick="exportData()">Dışa aktar</button></div>
+      <div class="setrow"><div>Yedekten yükle<small>Mevcut verilerin yerine yedekteki veriler gelir</small></div><button class="btn small ghost" onclick="document.getElementById('importFile').click()">İçe aktar</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)"></div>
+      <div class="setrow"><div>Tüm verileri sil<small>Geri alınamaz — önce yedek almanız önerilir</small></div><button class="btn small bad" onclick="resetAll()">Sil</button></div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin:14px 4px">Verileriniz yalnızca bu cihazdaki tarayıcıda saklanır, hiçbir yere gönderilmez. Telefon ve bilgisayar arasında taşımak için “Dışa aktar / İçe aktar” kullanabilirsiniz.</p>
+  </section>
+
+  <div class="ver">Orbit <span class="vno"></span> · Küçük turlar, büyük yörünge.</div>
+</main>
+
+<nav>
+  <button data-v="today" class="on"><span class="i">🪐</span>Bugün</button>
+  <button data-v="tasks"><span class="i">📋</span>Görevler</button>
+  <button data-v="trends"><span class="i">📈</span>Trendler</button>
+  <button data-v="settings"><span class="i">⚙️</span>Ayarlar</button>
+</nav>
+
+<!-- Görev formu -->
+<div class="modal" id="taskModal">
+  <div class="sheet">
+    <h3 id="taskFormTitle">Yeni görev</h3>
+    <label>Görev adı</label>
+    <input id="fName" maxlength="60" placeholder="ör. İngilizce çalışma">
+    <label>Simge</label>
+    <div class="emojis" id="fEmojis"></div>
+    <label>Renk</label>
+    <div class="colors" id="fColors"></div>
+    <div class="grid2">
+      <div><label>Süre (dakika)</label><input id="fMin" type="number" min="1" max="1440" value="30"></div>
+      <div><label>Sıklık</label>
+        <select id="fPeriod">
+          <option value="day">Günlük</option>
+          <option value="week">Haftalık</option>
+          <option value="month">Aylık</option>
+          <option value="year">Yıllık</option>
+        </select></div>
+    </div>
+    <label id="fTargetLbl">Dönem başına kaç kez</label>
+    <input id="fTarget" type="number" min="1" max="366" value="1">
+    <label style="display:flex;align-items:center;gap:8px;color:var(--ink);margin-top:16px"><input id="fRemOn" type="checkbox" style="width:auto" onchange="updRem()"> 🔔 Hatırlatma kur</label>
+    <div id="fRemBox" style="display:none">
+      <div class="grid2">
+        <div><label>Saat</label><input id="fRemTime" type="time" value="20:00"></div>
+        <div style="display:flex;align-items:flex-end"><button type="button" class="btn small ghost" style="width:100%;padding:10px" onclick="icsExport()">📅 Telefon takvimine ekle</button></div>
+      </div>
+      <label>Günler</label>
+      <div class="emojis" id="fRemDays"></div>
+      <div id="remHelp" style="font-size:12px;color:var(--muted);margin-top:8px">Görev o dönem için zaten tamamlandıysa hatırlatma gelmez. Uygulama kapalıyken de uyarı almak için “Telefon takvimine ekle” düğmesini kullanın.</div>
+    </div>
+    <div class="actions">
+      <button class="btn gray" onclick="closeModal('taskModal')">Vazgeç</button>
+      <button class="btn" onclick="saveTask()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Elle kayıt -->
+<div class="modal" id="logModal">
+  <div class="sheet">
+    <h3>Elle kayıt ekle</h3>
+    <div id="logTaskName" style="color:var(--muted);margin-bottom:6px"></div>
+    <div class="grid2">
+      <div><label>Tarih</label><input id="lDate" type="date"></div>
+      <div><label>Süre (dakika)</label><input id="lMin" type="number" min="1" max="1440"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input id="lDone" type="checkbox" style="width:auto" checked> Tamamlandı olarak say</label>
+    <div class="actions">
+      <button class="btn gray" onclick="closeModal('logModal')">Vazgeç</button>
+      <button class="btn" onclick="saveLog()">Ekle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sayaç ekranı -->
+<div id="timer">
+  <div class="tname" id="tName"></div>
+  <div class="tsub" id="tSub"></div>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <g fill="#fff" opacity=".6"><circle cx="18" cy="30" r=".9"/><circle cx="180" cy="20" r="1.2"/><circle cx="170" cy="175" r=".8"/><circle cx="25" cy="160" r="1.1"/><circle cx="100" cy="6" r=".7"/><circle cx="192" cy="110" r=".8"/></g>
+    <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3" stroke-dasharray="2 5"/>
+    <circle id="oArc" cx="100" cy="100" r="88" fill="none" stroke="#8b97ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 100 100)"/>
+    <g class="planet"><circle cx="100" cy="100" r="34" fill="#5b6cff"/><path d="M70 92q30 10 60 0M68 108q32 10 64 0" stroke="#8b97ff" stroke-width="4" fill="none" opacity=".7"/></g>
+    <text id="oPct" x="100" y="106" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">0%</text>
+    <circle id="oSat" cx="100" cy="12" r="8" fill="#ffb347"/>
+  </svg>
+  <div class="clock" id="tClock">00:00</div>
+  <div class="elapsed" id="tElapsed"></div>
+  <div id="tCelebrate" class="celebrate" style="display:none"></div>
+  <div class="tbtns" id="tBtns"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const VERSION = 'v1.3';
+const AND = window.OrbitAndroid || null;   // Android uygulaması içinde çalışırken yerel köprü
+const KEY = 'orbit.data';
+const PERIODS = {day:'Günlük',week:'Haftalık',month:'Aylık',year:'Yıllık'};
+const NOWP = {day:'bugün',week:'bu hafta',month:'bu ay',year:'bu yıl'};
+const UNIT = {day:'gün',week:'hafta',month:'ay',year:'yıl'};
+const COLORS = ['#1a8fe3','#1fa36b','#e08a1e','#d64545','#8b5cf6','#0fb5ae','#e0559b','#6b7d93'];
+const EMOJIS = ['📖','🇬🇧','🛠️','🧠','✈️','🏃','🧘','💪','✍️','🎧','🧮','🎯','🪐','🌱','🎻','💻'];
+const MONTHS = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+
+let D = load();
+let tick = null, wakeLock = null, editId = null, logTaskId = null, fEmoji = EMOJIS[0], fColor = COLORS[0];
+let trendG = 'day', fDays = [1,2,3,4,5,6,0];
+const DAYN = ['Pz','Pt','Sa','Ça','Pe','Cu','Ct'];
+
+/* ---------- Depolama ---------- */
+function blank(){return {tasks:[],sessions:[],active:null,settings:{sound:true,wake:true}}}
+function load(){
+  try{const r=localStorage.getItem(KEY)||localStorage.getItem('damla.data'); if(r){const d=JSON.parse(r); return Object.assign(blank(),d);} }catch(e){}
+  return blank();
+}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kullanılamıyor');} syncAndroid(); }
+/* Android: hatırlatmaları ve sayaç bitişini telefonun alarm sistemine bildir (uygulama kapalıyken de çalışır) */
+function syncAndroid(){
+  if(!AND) return;
+  try{
+    const now=new Date();
+    const rs=D.tasks.filter(t=>!t.archived&&t.reminder&&t.reminder.on&&t.reminder.days.length).map(t=>{
+      const s=pStart(t.period,now), e=pShift(t.period,s,1);
+      return {id:t.id,title:t.emoji+' '+t.name,body:`${t.minutes} dk · ${PERIODS[t.period]} görev zamanı`,time:t.reminder.time,days:t.reminder.days,skipUntil:curProgress(t)>=t.target?+e:0};
+    });
+    AND.setReminders(JSON.stringify(rs));
+    const a=D.active;
+    if(a&&a.running){ const t=D.tasks.find(x=>x.id===a.taskId); AND.scheduleTimerEnd(Math.round(a.runFrom+(a.target-a.acc)*1000),(t?t.emoji+' '+t.name:'Görev')+' tamamlandı 🪐'); }
+    else AND.cancelTimerEnd();
+  }catch(e){}
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+
+/* ---------- Dönem hesapları ---------- */
+function pStart(p,d){
+  d=new Date(d);
+  if(p==='day') return new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  if(p==='week'){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x;}
+  if(p==='month') return new Date(d.getFullYear(),d.getMonth(),1);
+  return new Date(d.getFullYear(),0,1);
+}
+function pShift(p,s,k){
+  s=new Date(s);
+  if(p==='day') return new Date(s.getFullYear(),s.getMonth(),s.getDate()+k);
+  if(p==='week') return new Date(s.getFullYear(),s.getMonth(),s.getDate()+7*k);
+  if(p==='month') return new Date(s.getFullYear(),s.getMonth()+k,1);
+  return new Date(s.getFullYear()+k,0,1);
+}
+function doneCount(t,s,e){ s=+s;e=+e; return D.sessions.filter(x=>x.taskId===t.id&&x.completed&&x.end>=s&&x.end<e).length; }
+function secsIn(taskId,s,e){ s=+s;e=+e; let n=0; for(const x of D.sessions) if((!taskId||x.taskId===taskId)&&x.end>=s&&x.end<e) n+=x.seconds; return n; }
+function curProgress(t){ const s=pStart(t.period,new Date()); return doneCount(t,s,pShift(t.period,s,1)); }
+function streaks(t){
+  const now=new Date();
+  let earliest=t.created; for(const x of D.sessions) if(x.taskId===t.id&&x.end<earliest) earliest=x.end;
+  const first=pStart(t.period,earliest);
+  let s=pStart(t.period,now), cur=0;
+  if(doneCount(t,s,pShift(t.period,s,1))>=t.target) cur=1;
+  s=pShift(t.period,s,-1);
+  while(s>=first && doneCount(t,s,pShift(t.period,s,1))>=t.target){cur++; s=pShift(t.period,s,-1);}
+  let best=0,run=0,ok=0,total=0; s=first; const nowS=pStart(t.period,now);
+  while(s<=nowS){
+    const hit=doneCount(t,s,pShift(t.period,s,1))>=t.target;
+    if(hit){run++;best=Math.max(best,run);} else run=0;
+    if(+s<+nowS){total++; if(hit) ok++;} else if(hit){total++;ok++;}
+    s=pShift(t.period,s,1);
+  }
+  return {cur,best,rate: total?Math.round(100*ok/total):null};
+}
+function fmtMin(sec){ const m=Math.round(sec/60); if(m<60) return m+' dk'; const h=Math.floor(m/60), r=m%60; return h+' sa'+(r?' '+r+' dk':''); }
+function fmtClock(sec){ sec=Math.max(0,Math.round(sec)); const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60; return (h?h+':'+pad(m):pad(m))+':'+pad(s); }
+
+/* ---------- Gezinme ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  render(); window.scrollTo(0,0);
+}
+document.querySelectorAll('#trendSeg button').forEach(b=>b.onclick=()=>{trendG=b.dataset.g;document.querySelectorAll('#trendSeg button').forEach(x=>x.classList.toggle('on',x===b));renderTrends();});
+
+/* ---------- Bugün ---------- */
+function renderToday(){
+  const tasks=D.tasks.filter(t=>!t.archived);
+  const now=new Date(), ds=pStart('day',now), de=pShift('day',ds,1);
+  const daily=tasks.filter(t=>t.period==='day');
+  const dDone=daily.filter(t=>curProgress(t)>=t.target).length;
+  const ratio=daily.length? dDone/daily.length : 0;
+  const todaySec=secsIn(null,ds,de);
+  const ws=pStart('week',now), weekSec=secsIn(null,ws,pShift('week',ws,1));
+  document.getElementById('summary').innerHTML=`
+    <svg width="66" height="66" viewBox="0 0 100 100" style="flex:none">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="8"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="var(--brand)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${264*ratio} 264" transform="rotate(-90 50 50)"/>
+      <circle cx="50" cy="50" r="16" fill="var(--brand-d)"/>
+      <circle cx="${50+42*Math.cos(-Math.PI/2+2*Math.PI*ratio)}" cy="${50+42*Math.sin(-Math.PI/2+2*Math.PI*ratio)}" r="7" fill="#ffb347"/>
+    </svg>
+    <div class="stats">
+      <div><div class="big">${dDone}/${daily.length}</div><div class="lbl">Bugünkü günlük görevler</div></div>
+      <div><div class="big">${fmtMin(todaySec)}</div><div class="lbl">Bugün çalışılan</div></div>
+      <div><div class="big">${fmtMin(weekSec)}</div><div class="lbl">Bu hafta toplam</div></div>
+    </div>`;
+  const box=document.getElementById('todayList');
+  if(!tasks.length){
+    box.innerHTML=`<div class="card empty" style="margin-top:14px">Henüz göreviniz yok.<br><br><button class="btn" onclick="show('tasks');openTaskForm()">+ İlk görevi ekleyin</button></div>`;
+    return;
+  }
+  const groups=[['day','Bugün'],['week','Bu hafta'],['month','Bu ay'],['year','Bu yıl']];
+  let h='';
+  for(const [p,title] of groups){
+    const list=tasks.filter(t=>t.period===p);
+    if(!list.length) continue;
+    list.sort((a,b)=>(curProgress(a)>=a.target)-(curProgress(b)>=b.target));
+    h+=`<h2>${title}</h2>`;
+    for(const t of list) h+=taskCard(t);
+  }
+  box.innerHTML=h;
+}
+function taskCard(t){
+  const c=curProgress(t), done=c>=t.target, st=streaks(t);
+  const active=D.active&&D.active.taskId===t.id;
+  const pct=Math.min(100,100*c/t.target);
+  const streakTxt=st.cur>1?` · 🔥 ${st.cur} ${UNIT[t.period]} seri`:'';
+  let btn;
+  if(active) btn=`<button class="btn" onclick="openTimer()">Sürüyor…</button>`;
+  else if(done) btn=`<button class="btn ghost small" onclick="startTask('${t.id}')" title="Tekrar başlat">✓ Tamam</button>`;
+  else btn=`<button class="btn" onclick="startTask('${t.id}')">▶ Başla</button>`;
+  return `<div class="card task ${done?'done':''}">
+    <div class="ico" style="background:${t.color}22">${esc(t.emoji)}</div>
+    <div class="body">
+      <div class="name">${esc(t.name)}</div>
+      <div class="meta">${t.minutes} dk · ${NOWP[t.period]} ${c}/${t.target}${streakTxt}</div>
+      <div class="bar"><i style="width:${pct}%;background:${done?'var(--ok)':t.color}"></i></div>
+    </div>${btn}</div>`;
+}
+
+/* ---------- Görevler ---------- */
+function renderTasks(){
+  const box=document.getElementById('taskList');
+  if(!D.tasks.length){box.innerHTML=`<div class="card empty">Görev eklemek için “+ Yeni görev” düğmesine dokunun.</div>`;return;}
+  box.innerHTML=D.tasks.map(t=>{
+    const st=streaks(t), total=secsIn(t.id,0,8.64e15);
+    return `<div class="card task" style="${t.archived?'opacity:.55':''}">
+      <div class="ico" style="background:${t.color}22">${esc(t.emoji)}</div>
+      <div class="body">
+        <div class="name">${esc(t.name)} ${t.archived?'<span class="pill">arşivde</span>':''}</div>
+        <div class="meta">${PERIODS[t.period]} · ${t.target}× ${t.minutes} dk${t.reminder&&t.reminder.on?' · 🔔 '+t.reminder.time:''} · toplam ${fmtMin(total)} · en iyi seri ${st.best}</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn small gray" onclick="openTaskForm('${t.id}')">Düzenle</button>
+          <button class="btn small gray" onclick="openLog('${t.id}')">Elle kayıt</button>
+          <button class="btn small gray" onclick="toggleArchive('${t.id}')">${t.archived?'Arşivden çıkar':'Arşivle'}</button>
+          <button class="btn small gray" style="color:var(--bad)" onclick="delTask('${t.id}')">Sil</button>
+        </div>
+      </div></div>`;}).join('');
+}
+function openTaskForm(id){
+  editId=id||null;
+  const t=id?D.tasks.find(x=>x.id===id):null;
+  document.getElementById('taskFormTitle').textContent=t?'Görevi düzenle':'Yeni görev';
+  document.getElementById('fName').value=t?t.name:'';
+  document.getElementById('fMin').value=t?t.minutes:30;
+  document.getElementById('fPeriod').value=t?t.period:'day';
+  document.getElementById('fTarget').value=t?t.target:1;
+  fEmoji=t?t.emoji:EMOJIS[0]; fColor=t?t.color:COLORS[D.tasks.length%COLORS.length];
+  const r=(t&&t.reminder)||{on:false,time:'20:00',days:[1,2,3,4,5,6,0]};
+  document.getElementById('fRemOn').checked=!!r.on; document.getElementById('fRemTime').value=r.time; fDays=r.days.slice();
+  drawPickers(); updTargetLbl(); updRem();
+  document.getElementById('taskModal').classList.add('on');
+  setTimeout(()=>document.getElementById('fName').focus(),50);
+}
+function drawPickers(){
+  document.getElementById('fEmojis').innerHTML=EMOJIS.map(e=>`<b class="${e===fEmoji?'on':''}" onclick="fEmoji='${e}';drawPickers()">${e}</b>`).join('');
+  document.getElementById('fColors').innerHTML=COLORS.map(c=>`<b class="${c===fColor?'on':''}" style="background:${c}" onclick="fColor='${c}';drawPickers()"></b>`).join('');
+  document.getElementById('fRemDays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<b class="${fDays.includes(d)?'on':''}" style="font-size:13px;font-weight:600" onclick="togDay(${d})">${DAYN[d]}</b>`).join('');
+}
+function togDay(d){ fDays=fDays.includes(d)?fDays.filter(x=>x!==d):fDays.concat(d); drawPickers(); }
+function updRem(){ document.getElementById('fRemBox').style.display=document.getElementById('fRemOn').checked?'block':'none'; }
+function formReminder(){ return {on:document.getElementById('fRemOn').checked, time:document.getElementById('fRemTime').value||'20:00', days:fDays.slice()}; }
+
+/* ---------- Hatırlatmalar ---------- */
+function checkReminders(){
+  if(AND) return;   // Android'de hatırlatmaları telefonun kendisi gönderir
+  const now=new Date(), hm=pad(now.getHours())+':'+pad(now.getMinutes()), dk=now.toDateString();
+  D.remindLog=D.remindLog||{};
+  for(const t of D.tasks){
+    const r=t.reminder; if(t.archived||!r||!r.on||!r.days.includes(now.getDay())) continue;
+    if(hm<r.time || D.remindLog[t.id]===dk) continue;
+    // saatinden 2 saatten fazla geçtiyse (uygulama kapalıydı) sessizce atla
+    const [h,m]=r.time.split(':').map(Number); const due=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,m);
+    D.remindLog[t.id]=dk; save();
+    if(now-due>2*3600e3) continue;
+    if(curProgress(t)>=t.target) continue;
+    if(D.active&&D.active.taskId===t.id) continue;
+    const msg=`${t.emoji} ${t.name} zamanı! (${t.minutes} dk)`;
+    toast('🔔 '+msg); chime(); if(navigator.vibrate) navigator.vibrate([300,150,300]);
+    if('Notification' in window && Notification.permission==='granted'){ try{ const n=new Notification('Orbit 🔔',{body:msg,tag:'orbit-'+t.id}); n.onclick=()=>{window.focus();startTask(t.id);}; }catch(e){} }
+  }
+}
+function icsExport(){
+  const name=document.getElementById('fName').value.trim()||'Orbit görevi', r=formReminder();
+  if(!r.days.length){toast('En az bir gün seçin');return;}
+  const mins=parseInt(document.getElementById('fMin').value)||30, [h,m]=r.time.split(':').map(Number);
+  const n=new Date(), s=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m), e=new Date(+s+mins*60000);
+  const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+  const BY=['SU','MO','TU','WE','TH','FR','SA'];
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Orbit//TR','BEGIN:VEVENT','UID:'+uid()+'@orbit',
+    'DTSTAMP:'+f(n),'DTSTART:'+f(s),'DTEND:'+f(e),'RRULE:FREQ=WEEKLY;BYDAY='+r.days.map(d=>BY[d]).join(','),
+    'SUMMARY:🪐 '+name.replace(/[,;]/g,' '),'DESCRIPTION:Orbit — küçük turlar büyük yörünge.',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+name.replace(/[,;]/g,' '),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download='orbit-hatirlatma.ics'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Takvim dosyası indirildi — açıp takviminize ekleyin');
+}
+function updTargetLbl(){ const p=document.getElementById('fPeriod').value; document.getElementById('fTargetLbl').textContent=`Her ${UNIT[p]} kaç kez yapılacak`; }
+document.getElementById('fPeriod').onchange=updTargetLbl;
+function saveTask(){
+  const name=document.getElementById('fName').value.trim();
+  const minutes=Math.max(1,Math.min(1440,parseInt(document.getElementById('fMin').value)||0));
+  const period=document.getElementById('fPeriod').value;
+  const target=Math.max(1,Math.min(366,parseInt(document.getElementById('fTarget').value)||1));
+  if(!name){toast('Lütfen görev adını yazın');return;}
+  const reminder=formReminder();
+  if(reminder.on && !reminder.days.length){toast('Hatırlatma için en az bir gün seçin');return;}
+  if(reminder.on && 'Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(()=>{});
+  if(editId){ const t=D.tasks.find(x=>x.id===editId); Object.assign(t,{name,minutes,period,target,emoji:fEmoji,color:fColor,reminder}); if(D.remindLog) delete D.remindLog[t.id]; }
+  else D.tasks.push({id:uid(),name,minutes,period,target,emoji:fEmoji,color:fColor,reminder,created:Date.now(),archived:false});
+  save(); closeModal('taskModal'); render(); toast(editId?'Görev güncellendi':'Görev eklendi');
+}
+function toggleArchive(id){ const t=D.tasks.find(x=>x.id===id); t.archived=!t.archived; save(); render(); }
+function delTask(id){
+  const t=D.tasks.find(x=>x.id===id);
+  if(!confirm(`“${t.name}” görevi ve tüm kayıtları silinsin mi?`)) return;
+  if(D.active&&D.active.taskId===id) D.active=null;
+  D.tasks=D.tasks.filter(x=>x.id!==id); D.sessions=D.sessions.filter(x=>x.taskId!==id);
+  save(); render();
+}
+function openLog(id){
+  logTaskId=id; const t=D.tasks.find(x=>x.id===id);
+  document.getElementById('logTaskName').textContent=t.emoji+' '+t.name;
+  document.getElementById('lDate').value=(d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))(new Date());
+  document.getElementById('lMin').value=t.minutes;
+  document.getElementById('lDone').checked=true;
+  document.getElementById('logModal').classList.add('on');
+}
+function saveLog(){
+  const v=document.getElementById('lDate').value, m=parseInt(document.getElementById('lMin').value)||0;
+  if(!v||m<1){toast('Tarih ve süre girin');return;}
+  const [y,mo,d]=v.split('-').map(Number); const end=new Date(y,mo-1,d,12,0,0).getTime();
+  D.sessions.push({id:uid(),taskId:logTaskId,start:end-m*60000,end,seconds:m*60,completed:document.getElementById('lDone').checked,manual:true});
+  save(); closeModal('logModal'); render(); toast('Kayıt eklendi');
+}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+// Form pencereleri dışarı tıklanınca kapanmaz (yanlışlıkla veri kaybını önler); yalnızca Vazgeç/Kaydet veya Esc ile kapanır
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on')); });
+
+/* ---------- Sayaç ---------- */
+function elapsed(){ const a=D.active; if(!a) return 0; return a.acc + (a.running?(Date.now()-a.runFrom)/1000:0); }
+function startTask(id){
+  if(D.active){ if(D.active.taskId===id){openTimer();return;} toast('Önce çalışan sayacı bitirin'); openTimer(); return; }
+  const t=D.tasks.find(x=>x.id===id);
+  D.active={taskId:id,target:t.minutes*60,firstStart:Date.now(),runFrom:Date.now(),acc:0,running:true};
+  save(); openTimer();
+  if('Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(()=>{});
+}
+function openTimer(){ document.getElementById('timer').classList.add('on'); document.getElementById('tCelebrate').style.display='none'; drawTimerBtns(); updTimer(); clearInterval(tick); tick=setInterval(updTimer,250); keepAwake(true); }
+function closeTimer(){ document.getElementById('timer').classList.remove('on'); clearInterval(tick); tick=null; keepAwake(false); render(); }
+function drawTimerBtns(){
+  const a=D.active, b=document.getElementById('tBtns');
+  if(!a){ b.innerHTML=`<button class="btn" onclick="closeTimer()">Kapat</button>`; return; }
+  b.innerHTML=(a.running?`<button class="btn gray" onclick="pauseT()">⏸ Duraklat</button>`:`<button class="btn" onclick="resumeT()">▶ Devam</button>`)
+    +`<button class="btn bad" onclick="stopT()">⏹ Bitir</button><button class="btn ghost" style="color:#fff;border-color:#fff8" onclick="closeTimer()">Arka plana al</button>`;
+  document.getElementById('timer').classList.toggle('paused',!a.running);
+}
+function pauseT(){ const a=D.active; a.acc=elapsed(); a.running=false; save(); drawTimerBtns(); }
+function resumeT(){ const a=D.active; a.runFrom=Date.now(); a.running=true; save(); drawTimerBtns(); }
+function stopT(){
+  const e=elapsed(), a=D.active;
+  if(e<a.target){
+    if(e<60){ if(!confirm('Bir dakikadan kısa sürdü. Kaydetmeden iptal edilsin mi?')) return; D.active=null; save(); closeTimer(); return; }
+    if(!confirm(`Hedef süre dolmadı (${fmtMin(e)} / ${fmtMin(a.target)}).\nGeçen süre kaydedilsin ama görev tamamlanmadı sayılsın mı?`)) return;
+  }
+  finish(e>=a.target);
+}
+function finish(completed, endAt){
+  const a=D.active, e=Math.min(elapsed(),a.target);
+  const end=endAt||Date.now();
+  D.sessions.push({id:uid(),taskId:a.taskId,start:a.firstStart,end,seconds:Math.round(completed?a.target:e),completed});
+  D.active=null; save();
+  const t=D.tasks.find(x=>x.id===a.taskId);
+  if(completed){
+    const st=t?streaks(t):{cur:0};
+    const c=document.getElementById('tCelebrate');
+    c.innerHTML=`🎉 Tamamlandı! Bir tur daha eklendi.${st.cur>1?`<br>🔥 ${st.cur} ${UNIT[t.period]}lük seri`:''}`;
+    c.style.display='block';
+    if(t) document.getElementById('tSub').textContent=`${PERIODS[t.period]} · ${NOWP[t.period]} ${curProgress(t)}/${t.target}`;
+    chime(); if(navigator.vibrate) navigator.vibrate([200,100,200]);
+    if(document.hidden && 'Notification' in window && Notification.permission==='granted'){ try{new Notification('Orbit',{body:(t?t.name:'Görev')+' tamamlandı 🪐'});}catch(e){} }
+    setOrbit(1);
+  } else toast('Kayıt eklendi (tamamlanmadı)');
+  drawTimerBtns();
+  if(!completed) closeTimer();
+}
+function setOrbit(r){
+  r=Math.max(0,Math.min(1,r)); const C=2*Math.PI*88;
+  document.getElementById('oArc').setAttribute('stroke-dasharray',`${C*r} ${C}`);
+  const a=-Math.PI/2+2*Math.PI*r; const sat=document.getElementById('oSat');
+  sat.setAttribute('cx',100+88*Math.cos(a)); sat.setAttribute('cy',100+88*Math.sin(a));
+  document.getElementById('oPct').textContent=Math.floor(r*100)+'%';
+}
+function updTimer(){
+  const a=D.active;
+  if(!a){ clearInterval(tick); tick=null; return; }
+  const t=D.tasks.find(x=>x.id===a.taskId);
+  if(!t){ D.active=null; save(); closeTimer(); return; }
+  const e=elapsed();
+  if(e>=a.target){ const endAt=a.running? a.runFrom+(a.target-a.acc)*1000 : Date.now(); finish(true, Math.min(Date.now(),endAt)); document.getElementById('tClock').textContent='00:00'; return; }
+  document.getElementById('tName').textContent=t.emoji+' '+t.name;
+  document.getElementById('tSub').textContent=`${PERIODS[t.period]} · ${NOWP[t.period]} ${curProgress(t)}/${t.target}`;
+  document.getElementById('tClock').textContent=fmtClock(a.target-e);
+  document.getElementById('tElapsed').textContent=`Geçen: ${fmtClock(e)} / ${fmtClock(a.target)}${a.running?'':' · duraklatıldı'}`;
+  setOrbit(e/a.target);
+}
+function chime(){
+  if(!D.settings.sound) return;
+  try{ const ac=new (window.AudioContext||window.webkitAudioContext)();
+    [660,880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';o.connect(g);g.connect(ac.destination);
+      const t0=ac.currentTime+i*0.18;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.25,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+.6);o.start(t0);o.stop(t0+.65);});
+  }catch(e){}
+}
+async function keepAwake(on){
+  if(AND){ try{AND.keepScreenOn(!!(on&&D.settings.wake));}catch(e){} return; }
+  try{
+    if(on && D.settings.wake && 'wakeLock' in navigator && !wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>wakeLock=null); }
+    if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; }
+  }catch(e){ wakeLock=null; }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(tick){updTimer(); wakeLock=null; keepAwake(true);} render(); } });
+function askNotif(){
+  if(AND){ AND.requestNotificationPermission(); return; }
+  if(!('Notification' in window)){toast('Bu tarayıcı bildirimleri desteklemiyor');return;}
+  Notification.requestPermission().then(p=>toast(p==='granted'?'Bildirimlere izin verildi':'Bildirim izni verilmedi'));
+}
+
+/* ---------- Trendler ---------- */
+function buckets(g){
+  const n={day:14,week:12,month:12,year:5}[g], now=new Date(), last=pStart(g,now), out=[];
+  for(let i=n-1;i>=0;i--){ const s=pShift(g,last,-i), e=pShift(g,s,1); out.push({s,e,label:blabel(g,s)}); }
+  return out;
+}
+function blabel(g,s){
+  if(g==='day') return s.getDate()+'\n'+['Pz','Pt','Sa','Ça','Pe','Cu','Ct'][s.getDay()];
+  if(g==='week') return pad(s.getDate())+'.'+pad(s.getMonth()+1);
+  if(g==='month') return MONTHS[s.getMonth()]+'\n'+String(s.getFullYear()).slice(2);
+  return String(s.getFullYear());
+}
+function renderTrends(){
+  const g=trendG, bs=buckets(g), tasks=D.tasks;
+  document.getElementById('chartTitle').textContent={day:'Son 14 gün',week:'Son 12 hafta',month:'Son 12 ay',year:'Son 5 yıl'}[g]+' — çalışılan süre';
+  const data=bs.map(b=>tasks.map(t=>secsIn(t.id,b.s,b.e)/3600));
+  const tot=data.map(r=>r.reduce((a,b)=>a+b,0));
+  const max=Math.max(...tot,0.0001);
+  const step=niceStep(max), top=Math.max(step*Math.ceil(max/step),step);
+  const W=700,H=250,L=44,R=8,T=12,B=40, cw=(W-L-R)/bs.length, bw=Math.min(36,cw*0.62);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let v=0;v<=top+1e-9;v+=step){ const y=T+(H-T-B)*(1-v/top);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmtH(v)}</text>`; }
+  bs.forEach((b,i)=>{
+    const x=L+cw*i+(cw-bw)/2; let y=H-B;
+    tasks.forEach((t,j)=>{ const v=data[i][j]; if(!v) return; const h=(H-T-B)*v/top; y-=h;
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" fill="${t.color}" rx="2"><title>${esc(t.name)}: ${fmtMin(v*3600)}</title></rect>`; });
+    if(tot[i]>0) s+=`<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${fmtH(tot[i])}</text>`;
+    b.label.split('\n').forEach((ln,k)=> s+=`<text x="${x+bw/2}" y="${H-B+15+k*13}" text-anchor="middle" font-size="11" fill="var(--muted)">${ln}</text>`);
+  });
+  s+='</svg>';
+  document.getElementById('chart').innerHTML=tasks.length?s:'<div class="empty">Grafik için önce görev ekleyip çalışmaya başlayın.</div>';
+  document.getElementById('legend').innerHTML=tasks.map(t=>`<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('');
+  // Tablo
+  const winS=bs[0].s, winE=bs[bs.length-1].e;
+  const rows=tasks.map(t=>{const st=streaks(t);
+    return `<tr><td>${esc(t.emoji)} ${esc(t.name)}<div style="font-size:11.5px;color:var(--muted)">${PERIODS[t.period]} · ${t.target}× ${t.minutes} dk</div></td>
+      <td class="n">${fmtMin(secsIn(t.id,winS,winE))}</td><td class="n">${st.rate==null?'–':st.rate+'%'}</td><td class="n">${st.cur}</td><td class="n">${st.best}</td></tr>`;}).join('');
+  document.getElementById('statTable').innerHTML=`<tr><th>Görev</th><th class="n">Bu aralıkta</th><th class="n">Başarı</th><th class="n">Seri</th><th class="n">En iyi</th></tr>`+(rows||'<tr><td colspan="5" class="empty">Görev yok</td></tr>');
+  renderHeatmap();
+}
+function niceStep(max){ const raw=max/4, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; }
+function fmtH(h){ if(h===0) return '0'; if(h<1) return Math.round(h*60)+'dk'; return (Math.round(h*10)/10).toString().replace('.',',')+'sa'; }
+function renderHeatmap(){
+  const today=pStart('day',new Date()), start=pShift('week',pStart('week',today),-52);
+  const days=[]; let d=new Date(start), max=0;
+  while(d<=today){ const v=secsIn(null,d,pShift('day',d,1)); days.push({d:new Date(d),v}); max=Math.max(max,v); d=pShift('day',d,1); }
+  const c=11,gap=2,L=22,T=16, cols=Math.ceil(days.length/7), W=L+cols*(c+gap), H=T+7*(c+gap)+4;
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  ['Pt','','Ça','','Cu','',''].forEach((n,i)=>{ if(n) s+=`<text x="0" y="${T+i*(c+gap)+9}" font-size="9" fill="var(--muted)">${n}</text>`; });
+  let lastM=-1;
+  days.forEach((x,i)=>{
+    const col=Math.floor(i/7), row=i%7, X=L+col*(c+gap), Y=T+row*(c+gap);
+    if(row===0 && x.d.getMonth()!==lastM){ lastM=x.d.getMonth(); s+=`<text x="${X}" y="10" font-size="9" fill="var(--muted)">${MONTHS[lastM]}</text>`; }
+    const lv=x.v? Math.min(4,1+Math.floor(3*x.v/Math.max(max,1))) : 0;
+    const fill=['var(--line)','#c5cbff','#8b97ff','#5b6cff','#2b2f8f'][lv];
+    s+=`<rect x="${X}" y="${Y}" width="${c}" height="${c}" rx="2.5" fill="${fill}"><title>${x.d.toLocaleDateString('tr-TR')}: ${fmtMin(x.v)}</title></rect>`;
+  });
+  s+='</svg>';
+  document.getElementById('heatmap').innerHTML=s;
+}
+
+/* ---------- Ayarlar & veri ---------- */
+const sSound=document.getElementById('setSound'), sWake=document.getElementById('setWake');
+sSound.onchange=()=>{D.settings.sound=sSound.checked;save();};
+sWake.onchange=()=>{D.settings.wake=sWake.checked;save();};
+function exportData(){
+  const n=new Date();
+  if(AND){ AND.saveFile(`orbit-yedek-${n.getFullYear()}${pad(n.getMonth()+1)}${pad(n.getDate())}.json`,'application/json',JSON.stringify(D,null,1)); return; }
+  const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`orbit-yedek-${n.getFullYear()}${pad(n.getMonth()+1)}${pad(n.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function importData(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!Array.isArray(d.tasks)||!Array.isArray(d.sessions)) throw 0;
+      if(!confirm(`${d.tasks.length} görev ve ${d.sessions.length} kayıt yüklenecek. Mevcut veriler değişsin mi?`)) return;
+      D=Object.assign(blank(),d); save(); render(); toast('Yedek yüklendi'); }catch(e){ toast('Dosya okunamadı'); } inp.value=''; };
+  r.readAsText(f);
+}
+function resetAll(){ if(confirm('Tüm görevler ve kayıtlar silinsin mi? Bu işlem geri alınamaz.')){ D=blank(); save(); render(); toast('Veriler silindi'); } }
+
+/* ---------- Genel ---------- */
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); }
+function render(){
+  renderToday();
+  if(document.getElementById('v-tasks').classList.contains('on')) renderTasks();
+  if(document.getElementById('v-trends').classList.contains('on')) renderTrends();
+  sSound.checked=!!D.settings.sound; sWake.checked=!!D.settings.wake;
+}
+document.querySelectorAll('.vno').forEach(e=>e.textContent=VERSION);
+if(AND){
+  const ib=document.querySelector('[onclick="icsExport()"]'); if(ib) ib.parentElement.style.display='none';
+  document.getElementById('remHelp').textContent='Görev o dönem için zaten tamamlandıysa hatırlatma gelmez. Hatırlatmalar uygulama kapalıyken de bildirim olarak gelir.';
+  syncAndroid();
+}
+render();
+if(D.active) openTimer();          // sayfa yeniden açılınca çalışan sayaca dön
+setInterval(()=>{ if(!tick) renderToday(); },60000);  // gün/hafta değişimini yakala
+checkReminders(); setInterval(checkReminders,20000);  // hatırlatmalar
+</script>
+</body>
+</html>
